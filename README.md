@@ -231,3 +231,54 @@ git clone https://github.91chi.fun/https://github.com/CNFeffery/DataScienceStudy
 ## 7 :running: To-do List:
 - [ ] **基于pysal的地理空间数据分析**
 
+***
+
+<a name="hydrology"></a>
+
+## 8 :ocean: 附：青海水情桌面系统（hydrology）
+
+仓库根目录另附一个独立的桌面应用项目 **青海水情桌面系统**（Python 包名
+`hydrology`），与上述数据科学学习笔记内容相互独立。它是一个基于 PySide6 +
+Fluent Widgets 的水文数据查询 / 分析 / 报告 / 预测一体化客户端，采用 Clean
+Architecture 分层。
+
+### 技术栈
+
+- **语言**：Python 3.14（PEP 695 sealed union 类型）
+- **UI**：PySide6 + PySide6-Fluent-Widgets（Fluent v2 视觉）
+- **数据**：polars + connectorx（SQL Server 存储过程）
+- **配置**：pydantic v2 + TOML
+- **预测**：scikit-learn（PRR Ridge 回归）/ 可选 PyTorch（LSTM）
+- **质量门禁**：ruff · tach · mypy --strict · pytest
+
+### 分层架构
+
+```
+src/hydrology/
+├── core/      域纯净层 —— 时段密封类 / 枚举 / DTO / 异常 / 可观测
+├── infra/     外部适配 —— 连接注册表 / 参数化 SQL / 仓储 / 日志
+├── services/  业务编排 —— 查询 / 分析 / 对比 / 预测 / 报告 / 图表
+├── ui/        PySide6 表现层 —— MVVM + Fluent widgets + 主题 token
+└── app.py     装配根 + main() 入口
+```
+
+依赖方向由 `tach.toml` 守护：`core ← infra / services ← ui ← app`。
+
+### 运行
+
+```bash
+pip install -e ".[dev]"                  # 安装（含开发依赖）
+cp settings.toml.example settings.toml   # 填入数据库连接串
+python -m hydrology                      # 启动桌面应用
+```
+
+### 本轮改造要点
+
+- 修复报告生成中的多个真实缺陷（图表工厂模块路径与方法名错误、
+  `is_flood_season` 被误用为时段属性等）
+- 修复自动迁移残留的 `import` 缩进错误与冗余导入
+- 理顺「日 / 旬 / 月对比」的运行与导出两条链路（独立的 worker 职责）
+- 拆分塞进 `__init__.py` 的业务实现，消除重复的 Protocol 定义
+- 新增 `ui/theme.py` 统一 Fluent 配色 token，消除散落的硬编码色值
+- 简化 `tach.toml` 为可通过的清晰层级配置
+

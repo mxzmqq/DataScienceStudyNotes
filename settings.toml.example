@@ -1,0 +1,49 @@
+# 青海水情桌面系统 v2 — 配置示例
+# 复制为 settings.toml 后填入实际值。该文件含密码，请勿提交到 git。
+
+[databases.basic_hydro]
+host = "10.0.0.10"
+port = 1433
+database = "basic"
+username = "hydro_reader"
+password = "REPLACE_ME"
+encrypt = false
+trust_server_certificate = true
+
+[databases.realtime]
+host = "10.0.0.10"
+port = 1433
+database = "realtime"
+username = "hydro_reader"
+password = "REPLACE_ME"
+
+# 以下两个可选；不连小河流域 / 可可西里时省略整个 section 即可
+# [databases.small_river]
+# host = "..."
+# port = 1433
+# database = "small_river"
+# username = "..."
+# password = "..."
+
+# [databases.hoh_xil]
+# host = "..."
+# port = 1433
+# database = "hoh_xil"
+# username = "..."
+# password = "..."
+
+[paths]
+output_dir = "D:/水情报告/输出"     # Excel / DOCX / PNG 落盘根目录
+log_dir = "D:/水情报告/日志"        # Loguru 日志 + 审计 + 指标 dump
+cache_dir = "D:/水情报告/缓存"      # 暂未使用，预留
+
+[runtime]
+log_level = "INFO"
+thread_pool_size = 3                # services 用的 concurrent.futures 池
+qthreadpool_size = 4                # UI 端 QThreadPool（query/report/forecast）
+
+query_cache_size = 32               # CachedQueryService 条目上限
+query_cache_ttl_seconds = 300.0     # 5 分钟，平衡热数据与刷新
+
+monthly_panel_cache_size = 4        # forecast 月面板缓存
+monthly_panel_cache_ttl_seconds = 1800.0  # 30 分钟

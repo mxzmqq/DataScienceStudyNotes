@@ -1,0 +1,46 @@
+# tach 模块边界守护 —— 任何违反层级的 import 都失败 CI
+exclude = ["tests"]
+
+# ──────────────────────────────────────────────────────────────
+# Layer rules (Clean Architecture, 依赖只能向下):
+#   core    : ↓ 无（纯净域层）
+#   config  : ↓ core
+#   infra   : ↓ core, config
+#   services: ↓ core
+#   ui      : ↓ core, services, infra
+#   app     : ↓ all（装配根）
+#
+# services 子包（query / analysis / comparison / forecast / reporting /
+# visualization / excel）之间的相互引用属于 hydrology.services 内部，
+# 不构成跨层依赖。
+# ──────────────────────────────────────────────────────────────
+
+[[modules]]
+path = "hydrology.core"
+depends_on = []
+
+[[modules]]
+path = "hydrology.config"
+depends_on = ["hydrology.core"]
+
+[[modules]]
+path = "hydrology.infra"
+depends_on = ["hydrology.core", "hydrology.config"]
+
+[[modules]]
+path = "hydrology.services"
+depends_on = ["hydrology.core"]
+
+[[modules]]
+path = "hydrology.ui"
+depends_on = ["hydrology.core", "hydrology.services", "hydrology.infra"]
+
+[[modules]]
+path = "hydrology.app"
+depends_on = [
+    "hydrology.core",
+    "hydrology.config",
+    "hydrology.infra",
+    "hydrology.services",
+    "hydrology.ui",
+]

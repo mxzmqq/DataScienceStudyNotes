@@ -1,0 +1,123 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hydrology"
+version = "2.0.0"
+description = "青海水情桌面系统 — Clean Architecture · Fluent v2 · 简化目录"
+requires-python = ">=3.14"
+readme = "README.md"
+authors = [{name = "Qinghai Hydrology"}]
+dependencies = [
+    # 核心数据栈
+    "polars>=0.20.0",
+    "connectorx>=0.4.0",
+    "pydantic>=2.8.0",
+    "cachetools>=5.3.0",
+    "loguru>=0.7.0",
+    # UI 栈
+    "PySide6>=6.7.0",
+    "PySide6-Fluent-Widgets>=1.7.0,<2",   # qfluentwidgets, GPLv3; 内部使用 OK
+    # 文档与表格
+    "python-docx>=1.1.0",
+    "openpyxl>=3.1.0",
+    # 图表
+    "matplotlib>=3.8.0",
+    # ML（forecast 用）
+    "scikit-learn>=1.4.0",
+    "numpy>=1.26.0",
+    # TOML（py3.10 fallback；3.11+ 用内置 tomllib）
+    "tomli>=2.0.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+# 预测的可选深度学习后端
+torch = ["torch>=2.2.0"]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-qt>=4.4.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
+    "tach>=0.13.0",
+    "hypothesis>=6.100.0",
+]
+
+[project.scripts]
+hydrology-app = "hydrology.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hydrology"]
+
+# ============================================================
+# Ruff
+# ============================================================
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+# 规则集说明：``select = ["ALL"]`` 对一个中文 + 科学计算 + 桌面 GUI 项目
+# 并不实际可用 —— 它会产生数百条中文全角标点告警（RUF001/2/3）以及与本项目
+# 设计冲突的告警（延迟 import PLC0415、ML 变量名 N806 等）。这里收敛为一组
+# 高信噪比的核心规则：真实缺陷（F/B）、风格（E/W/I/UP）、可简化项（C4/SIM）。
+[tool.ruff.lint]
+select = [
+    "F",    # pyflakes —— 未用导入 / 未定义名 / 真实缺陷
+    "E",    # pycodestyle error
+    "W",    # pycodestyle warning
+    "I",    # isort —— import 排序
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff 专属（含未用 noqa 检测）
+]
+ignore = [
+    "RUF001",   # 中文全角标点（字符串内）—— 中文项目固有，非缺陷
+    "RUF002",   # 中文全角标点（docstring 内）
+    "RUF003",   # 中文全角标点（注释内）
+    "UP037",    # 带引号的类型注解 —— 保留 TYPE_CHECKING 前向引用写法
+    "E501",     # 行长由 line-length=100 控制，个别中文长行容忍
+    "SIM108",   # 强制三元表达式，可读性不一定更好
+    "B008",     # 函数默认值里调用函数（Qt/pydantic 场景常见）
+]
+
+# ----- 自定义规则：禁止其他位置的 f-string SQL -----
+# 通过 ban 关键字+导入路径组合实现（grep-rule）：
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy.text" = {msg = "禁止使用 sqlalchemy；本项目只走 connectorx + build_named_exec_sql"}
+
+# ============================================================
+# mypy strict
+# ============================================================
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+files = ["src/hydrology"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = [
+    "connectorx",
+    "openpyxl.*",
+    "matplotlib.*",
+    "sklearn.*",
+    "cachetools.*",
+]
+ignore_missing_imports = true
+
+# ============================================================
+# pytest
+# ============================================================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "parity: legacy parity regression tests",
+    "qt: requires Qt event loop",
+]
+addopts = "--strict-markers"
