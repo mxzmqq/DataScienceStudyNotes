@@ -1,0 +1,19 @@
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# 工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tach/
+
+# hydrology 桌面应用运行时产物
+settings.toml
+baselines/
+snapshots/
+*.log
